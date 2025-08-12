@@ -28,18 +28,24 @@ ComicMotion is a revolutionary AI-powered platform that breathes life into stati
 
 ## 🎥 Demo
 
-### Before & After
-| Static Comic Page | Dynamic Video |
-|-------------------|---------------|
-| ![Static](https://via.placeholder.com/300x400/cccccc/666666?text=Static+Comic) | ![Video](https://via.placeholder.com/300x400/4CAF50/ffffff?text=Dynamic+Video) |
 
-### Sample Output
+<video width="600" controls poster="demo/thumbnail.png">
+  <source src="bak/chapter2_mobile.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+
+### 🎬 Generated Video Features
 ```
-🎬 Generated Video Subtitles:
+✨ Story-driven subtitles that flow naturally:
 "In a world of primal wilderness, the roars of beasts echo through the shadows"
 → "A lone traveler finds themselves lost in this strange, enchanted realm"
 → "Unseen forces draw her deeper into the forest, where ancient powers stir"
 → "As the predator closes in, she must find the courage to face the beast"
+
+🎭 Dynamic effects matched to story beats:
+• dream_fade for peaceful scenes
+• shake_zoom for action sequences  
+• climax_zoom for dramatic moments
 ```
 
 ## 🚀 Quick Start
