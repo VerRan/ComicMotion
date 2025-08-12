@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComicMotion - AI-Powered Comic to Video</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .upload-area {
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg">
+    <div id="app">
+        <!-- Header -->
+        <header class="glass-effect text-white p-6 mb-8">
+            <div class="container mx-auto flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <i class="fas fa-magic text-3xl text-yellow-300"></i>
+                    <div>
+                        <h1 class="text-3xl font-bold">ComicMotion</h1>
+                        <p class="text-sm opacity-80">AI-Powered Comic to Video Converter</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button @click="showProjects = !showProjects" 
+                            class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                        <i class="fas fa-folder mr-2"></i>Projects
+                    </button>
+                    <button @click="showHelp = !showHelp"
+                            class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                        <i class="fas fa-question-circle mr-2"></i>Help
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="container mx-auto px-6">
+            <!-- Upload Section -->
+            <div v-if="currentStep === 'upload'" class="fade-in">
+                <div class="max-w-2xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-4xl font-bold text-white mb-4">Transform Your Comics</h2>
+                        <p class="text-xl text-white opacity-80">Upload your PDF comic and watch it come to life as a dynamic video</p>
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div class="upload-area glass-effect rounded-2xl p-12 text-center cursor-pointer"
+                         @click="$refs.fileInput.click()"
+                         @dragover.prevent
+                         @drop.prevent="handleFileDrop"
+                         :class="{'border-yellow-300 bg-yellow-50 bg-opacity-10': isDragging}">
+                        
+                        <input ref="fileInput" type="file" accept=".pdf" @change="handleFileSelect" class="hidden">
+                        
+                        <div v-if="!selectedFile">
+                            <i class="fas fa-cloud-upload-alt text-6xl text-white opacity-60 mb-6"></i>
+                            <h3 class="text-2xl font-semibold text-white mb-4">Drop your PDF here</h3>
+                            <p class="text-white opacity-70 mb-6">or click to browse files</p>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4 max-w-md mx-auto">
+                                <p class="text-sm text-white opacity-80">
+                                    <i class="fas fa-info-circle mr-2"></i>
+                                    Supports PDF files up to 100MB
+                                </p>
+                            </div>
+                        </div>
+
+                        <div v-else class="text-white">
+                            <i class="fas fa-file-pdf text-6xl text-red-400 mb-4"></i>
+                            <h3 class="text-xl font-semibold mb-2">{{ selectedFile.name }}</h3>
+                            <p class="opacity-70">{{ formatFileSize(selectedFile.size) }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Video Format Selection -->
+                    <div v-if="selectedFile" class="mt-8 fade-in">
+                        <h3 class="text-2xl font-semibold text-white mb-6 text-center">Choose Video Format</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div v-for="format in videoFormats" :key="format.id"
+                                 @click="selectedFormat = format.id"
+                                 class="glass-effect rounded-xl p-6 cursor-pointer transition-all hover:scale-105"
+                                 :class="{'ring-2 ring-yellow-300 bg-yellow-50 bg-opacity-10': selectedFormat === format.id}">
+                                <div class="text-center">
+                                    <i :class="format.icon" class="text-3xl text-white mb-3"></i>
+                                    <h4 class="font-semibold text-white mb-2">{{ format.name }}</h4>
+                                    <p class="text-sm text-white opacity-70 mb-2">{{ format.resolution }}</p>
+                                    <p class="text-xs text-white opacity-60">{{ format.description }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Start Button -->
+                        <div class="text-center mt-8">
+                            <button @click="startConversion" 
+                                    :disabled="!selectedFile || !selectedFormat"
+                                    class="bg-yellow-500 hover:bg-yellow-600 disabled:bg-gray-500 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-lg transition-all transform hover:scale-105">
+                                <i class="fas fa-magic mr-2"></i>
+                                Create Video Magic
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Processing Section -->
+            <div v-if="currentStep === 'processing'" class="fade-in">
+                <div class="max-w-4xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-4xl font-bold text-white mb-4">Creating Your Video</h2>
+                        <p class="text-xl text-white opacity-80">AI is analyzing your comic and generating the video...</p>
+                    </div>
+
+                    <!-- Progress Card -->
+                    <div class="glass-effect rounded-2xl p-8 mb-8">
+                        <!-- Overall Progress -->
+                        <div class="mb-8">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-semibold text-white">Overall Progress</h3>
+                                <span class="text-white font-bold">{{ Math.round(overallProgress) }}%</span>
+                            </div>
+                            <div class="w-full bg-white bg-opacity-20 rounded-full h-3">
+                                <div class="progress-bar bg-gradient-to-r from-yellow-400 to-yellow-600 h-3 rounded-full"
+                                     :style="{width: overallProgress + '%'}"></div>
+                            </div>
+                        </div>
+
+                        <!-- Stage Progress -->
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                            <div v-for="stage in processingStages" :key="stage.id" 
+                                 class="text-center"
+                                 :class="{'opacity-50': stage.status === 'pending'}">
+                                <div class="relative mb-4">
+                                    <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center"
+                                         :class="{
+                                             'bg-yellow-500': stage.status === 'active',
+                                             'bg-green-500': stage.status === 'completed',
+                                             'bg-white bg-opacity-20': stage.status === 'pending',
+                                             'bg-red-500': stage.status === 'failed'
+                                         }">
+                                        <i :class="stage.icon" class="text-2xl text-white"
+                                           :class="{'pulse-animation': stage.status === 'active'}"></i>
+                                    </div>
+                                    <div v-if="stage.status === 'completed'" 
+                                         class="absolute -top-1 -right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-white text-xs"></i>
+                                    </div>
+                                </div>
+                                <h4 class="font-semibold text-white mb-2">{{ stage.name }}</h4>
+                                <p class="text-sm text-white opacity-70">{{ stage.description }}</p>
+                                <div v-if="stage.status === 'active'" class="mt-2">
+                                    <div class="text-xs text-yellow-300">{{ stage.progress }}%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Current Activity -->
+                        <div v-if="currentActivity" class="mt-8 p-4 bg-white bg-opacity-10 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-cog fa-spin text-yellow-300 mr-3"></i>
+                                <span class="text-white">{{ currentActivity }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Cancel Button -->
+                        <div class="text-center mt-8">
+                            <button @click="cancelConversion" 
+                                    class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg transition-all">
+                                <i class="fas fa-times mr-2"></i>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Log Output -->
+                    <div v-if="logs.length > 0" class="glass-effect rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-white mb-4">
+                            <i class="fas fa-terminal mr-2"></i>Processing Log
+                        </h3>
+                        <div class="bg-black bg-opacity-50 rounded-lg p-4 max-h-64 overflow-y-auto">
+                            <div v-for="log in logs" :key="log.id" 
+                                 class="text-sm font-mono mb-1"
+                                 :class="{
+                                     'text-green-300': log.type === 'success',
+                                     'text-yellow-300': log.type === 'warning',
+                                     'text-red-300': log.type === 'error',
+                                     'text-gray-300': log.type === 'info'
+                                 }">
+                                [{{ log.timestamp }}] {{ log.message }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div v-if="currentStep === 'results'" class="fade-in">
+                <div class="max-w-4xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-4xl font-bold text-white mb-4">
+                            <i class="fas fa-check-circle text-green-400 mr-3"></i>
+                            Video Created Successfully!
+                        </h2>
+                        <p class="text-xl text-white opacity-80">Your comic has been transformed into a dynamic video</p>
+                    </div>
+
+                    <!-- Video Preview -->
+                    <div class="glass-effect rounded-2xl p-8 mb-8">
+                        <div class="aspect-video bg-black rounded-xl mb-6 flex items-center justify-center">
+                            <video v-if="videoUrl" :src="videoUrl" controls class="w-full h-full rounded-xl">
+                                Your browser does not support the video tag.
+                            </video>
+                            <div v-else class="text-white text-center">
+                                <i class="fas fa-video text-6xl mb-4 opacity-50"></i>
+                                <p>Video preview will appear here</p>
+                            </div>
+                        </div>
+
+                        <!-- Video Info -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                            <div class="text-center">
+                                <i class="fas fa-film text-2xl text-yellow-300 mb-2"></i>
+                                <h4 class="font-semibold text-white">Format</h4>
+                                <p class="text-white opacity-70">{{ selectedFormatName }}</p>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-clock text-2xl text-yellow-300 mb-2"></i>
+                                <h4 class="font-semibold text-white">Duration</h4>
+                                <p class="text-white opacity-70">{{ videoDuration }}</p>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-download text-2xl text-yellow-300 mb-2"></i>
+                                <h4 class="font-semibold text-white">Size</h4>
+                                <p class="text-white opacity-70">{{ videoSize }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                            <button @click="downloadVideo" 
+                                    class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                                <i class="fas fa-download mr-2"></i>
+                                Download Video
+                            </button>
+                            <button @click="shareVideo" 
+                                    class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                                <i class="fas fa-share mr-2"></i>
+                                Share
+                            </button>
+                            <button @click="createAnother" 
+                                    class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                                <i class="fas fa-plus mr-2"></i>
+                                Create Another
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project Summary -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-white mb-4">
+                            <i class="fas fa-chart-bar mr-2"></i>Project Summary
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-yellow-300">{{ projectStats.pages }}</div>
+                                <div class="text-sm text-white opacity-70">Pages Processed</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-yellow-300">{{ projectStats.scenes }}</div>
+                                <div class="text-sm text-white opacity-70">Scenes Created</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-yellow-300">{{ projectStats.processingTime }}</div>
+                                <div class="text-sm text-white opacity-70">Processing Time</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-yellow-300">{{ projectStats.effects }}</div>
+                                <div class="text-sm text-white opacity-70">Effects Applied</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Projects Modal -->
+        <div v-if="showProjects" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" @click="showProjects = false">
+            <div class="glass-effect rounded-2xl p-8 max-w-4xl w-full mx-4 max-h-96 overflow-y-auto" @click.stop>
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white">Your Projects</h2>
+                    <button @click="showProjects = false" class="text-white hover:text-gray-300">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div v-if="projects.length === 0" class="text-center py-8">
+                    <i class="fas fa-folder-open text-6xl text-white opacity-30 mb-4"></i>
+                    <p class="text-white opacity-70">No projects yet. Create your first video!</p>
+                </div>
+                
+                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div v-for="project in projects" :key="project.name" 
+                         class="bg-white bg-opacity-10 rounded-lg p-4 hover:bg-opacity-20 transition-all cursor-pointer">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-semibold text-white">{{ project.name }}</h3>
+                            <span class="text-xs px-2 py-1 rounded-full"
+                                  :class="{
+                                      'bg-green-500 text-white': project.status === 'completed',
+                                      'bg-yellow-500 text-white': project.status === 'processing',
+                                      'bg-red-500 text-white': project.status === 'failed'
+                                  }">
+                                {{ project.status }}
+                            </span>
+                        </div>
+                        <div class="text-sm text-white opacity-70 mb-3">
+                            Progress: {{ project.progress }}%
+                        </div>
+                        <div class="flex space-x-2">
+                            <button v-if="project.canResume" @click="resumeProject(project.name)"
+                                    class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded">
+                                Resume
+                            </button>
+                            <button @click="viewProject(project.name)"
+                                    class="bg-gray-500 hover:bg-gray-600 text-white text-xs px-3 py-1 rounded">
+                                View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div v-if="showHelp" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" @click="showHelp = false">
+            <div class="glass-effect rounded-2xl p-8 max-w-2xl w-full mx-4 max-h-96 overflow-y-auto" @click.stop>
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white">How to Use ComicMotion</h2>
+                    <button @click="showHelp = false" class="text-white hover:text-gray-300">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4 text-white">
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-yellow-500 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">1</div>
+                        <div>
+                            <h3 class="font-semibold mb-1">Upload Your Comic</h3>
+                            <p class="text-sm opacity-70">Drag and drop your PDF comic file or click to browse. Maximum file size: 100MB.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-yellow-500 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">2</div>
+                        <div>
+                            <h3 class="font-semibold mb-1">Choose Video Format</h3>
+                            <p class="text-sm opacity-70">Select the format that best fits your needs: Mobile (TikTok), Standard (YouTube), Square (Instagram), or All formats.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-yellow-500 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">3</div>
+                        <div>
+                            <h3 class="font-semibold mb-1">AI Processing</h3>
+                            <p class="text-sm opacity-70">Our AI analyzes your comic, understands the story, and creates dynamic video effects with subtitles.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-yellow-500 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">4</div>
+                        <div>
+                            <h3 class="font-semibold mb-1">Download & Share</h3>
+                            <p class="text-sm opacity-70">Preview your video and download it in high quality. Share it on social media or use it for presentations.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
